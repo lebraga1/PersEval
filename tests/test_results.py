@@ -422,10 +422,14 @@ def test_python_module_entrypoint_does_not_expose_export_cli():
 def test_training_alone_has_no_run_or_portable_export(encoder,tmp_path,monkeypatch):
     import perseval.baselines.encoder as module
     model,_=encoder
-    model.training_split.annotation=copy.deepcopy(model.test_split.annotation)
+    model.training_split.annotation=copy.deepcopy(model.test_split.annotation) * 10
+    from datasets import Dataset
+    tokenized = Dataset.from_dict({"labels": [0, 1] * 10})
+    monkeypatch.setattr(model, "_PerspectivistEncoder__generate_data", lambda split: (tokenized, []))
     monkeypatch.setattr(model,'_PerspectivistEncoder__add_special_tokens_to_tokenizer',lambda:None)
-    monkeypatch.setattr(module,'TrainingArguments',lambda **kwargs:NS(**kwargs))
+    monkeypatch.setattr(module,'TrainingArguments',lambda **kwargs:NS(device='cpu', **kwargs))
     trainer=Mock()
+    trainer.state.best_model_checkpoint = None
     monkeypatch.setattr(module,'CustomTrainer',Mock(return_value=trainer))
     monkeypatch.setattr(module.torch.cuda,'get_device_name',lambda index:'synthetic CPU fixture')
     monkeypatch.setitem(config.model_config,'synthetic-model',copy.deepcopy(config.model_config['roberta-base']))
