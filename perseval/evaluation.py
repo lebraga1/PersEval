@@ -256,11 +256,10 @@ class Evaluator():
     def all_metrics(self, verbose=False, flat=False):
         """Compute the four evaluation levels at once, e.g. for batch experiments.
 
-        Returns {"global": ..., "annotator": ..., "text": ..., "trait": ...}.
-        With flat=True the result is a single-level dict with keys such as
-        "annotator/macro avg/f1-score" or "trait/Gender/macro avg/f1-score",
-        so one run is one row of a DataFrame: pd.DataFrame([run1, run2, ...]).
-        Silent by default; pass verbose=True to also print the usual tables.
+        flat=True returns a single-level dict ("annotator/macro avg/f1-score", ...),
+        one run per DataFrame row; otherwise a nested dict by level.
+        verbose=True prints every level's tables (plus a macro-F1 summary when flat);
+        silent otherwise.
         """
         results = {
             "global": self.global_metrics(verbose=verbose),
@@ -270,7 +269,8 @@ class Evaluator():
         }
         if flat:
             d_flat = flatten_metrics(results)
-            summary_metrics(d_flat)
+            if verbose:
+                summary_metrics(d_flat)
             return d_flat
         else:
             return results
